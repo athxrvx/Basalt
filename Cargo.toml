@@ -1,0 +1,10 @@
+[workspace]
+members = [
+    "basalt-cli",
+    "basalt-core",
+    "basalt-runtime",
+    "basalt-state",
+    "basalt-registry",
+    "basalt-shell"
+]
+resolver = "2"

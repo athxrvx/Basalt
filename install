@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+echo "Building Basalt in release mode..."
+cargo build --release
+
+prefix="${HOME}/.local"
+bindir="${prefix}/bin"
+mkdir -p "${bindir}"
+
+echo "Installing basalt binary to ${bindir}/basalt..."
+cp target/release/basalt "${bindir}/basalt"
+
+echo "Basalt installed successfully!"
+echo "Make sure ${bindir} is in your PATH."
