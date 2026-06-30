@@ -1022,7 +1022,7 @@ impl BasaltEngine {
             };
             let distro_type = basalt_registry::DistroType::from_str(distro).unwrap();
             let search_cmd = distro_type.search_command(pkg);
-            let _ = self.runtime.exec_with_user(&container, &search_cmd, None, false);
+            let _ = self.runtime.exec_with_user(&container, &search_cmd, None, true);
             println!();
         }
         Ok(())
