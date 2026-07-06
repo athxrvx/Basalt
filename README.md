@@ -1,130 +1,310 @@
 # Basalt
 
-> Just a rock-solid package manager.
+> **A rock-solid cross-distribution package manager for Linux.**
 
-Basalt is a multi-distribution Linux package manager that lets you install packages from any Linux distribution (Arch, Ubuntu, Debian, Fedora) into isolated [Podman](https://podman.io) containers, and seamlessly expose them onto your host system.
+Install packages from **Ubuntu**, **Arch Linux**, **Debian**, **Fedora**, and more—without modifying your host system.
 
-Run `ranger` from an Ubuntu container. Install a Fedora-only tool. Use an AUR package on Debian. All without touching your host's package manager.
+Basalt runs each Linux distribution inside an isolated rootless Podman container while making installed applications feel native on your machine. CLI tools appear in your `$PATH`, GUI applications show up in your application launcher, and every distribution remains completely independent.
 
----
-
-## How it works
-
-Each enabled distro runs as a rootless Podman container (`basalt-ubuntu`, `basalt-archlinux`, etc.) kept alive with `sleep infinity`. Basalt manages the full lifecycle:
-
-- **Install** — resolves the right container, installs the package with the distro's native package manager, and records it in a local SQLite database.
-- **Merge** — creates a thin shell wrapper in `~/.local/share/basalt/bin/` (for CLI tools) or a `.desktop` file in `~/.local/share/applications/` (for GUI apps) so the package is accessible from the host.
-- **Unmerge** — removes the wrappers and desktop entries.
-
-No root. No changes to the host package manager. Containers share your `$HOME` directory.
+No root. No dependency conflicts. No host pollution.
 
 ---
 
-## Requirements
+## Why Basalt?
 
-- [Podman](https://podman.io) (rootless mode)
-- Rust toolchain (`cargo`) — for building from source
+Linux distributions all have excellent package repositories—but they're isolated by design.
+
+Want an AUR package on Ubuntu?
+
+Need a Fedora-only tool on Debian?
+
+Want to test software across multiple distributions without spinning up VMs?
+
+Basalt makes all of that possible.
+
+```
+Host Linux
+│
+├── Ubuntu Container ───── apt install ranger
+├── Arch Container ─────── pacman -S yay
+├── Fedora Container ───── dnf install toolbox
+└── Debian Container ───── apt install neovim
+
+            │
+            ▼
+
+      Basalt Merge Layer
+
+            │
+            ▼
+
+ranger
+yay
+toolbox
+neovim
+
+Available directly on the host.
+```
+
+Every distribution stays isolated while your applications feel like they were installed natively.
 
 ---
 
-## Installation
+# Features
+
+* Install packages from multiple Linux distributions simultaneously.
+* Rootless containers powered by Podman.
+* No modifications to your host package manager.
+* Automatic CLI wrapper generation.
+* Native desktop integration for GUI applications.
+* Unified package management interface.
+* SQLite-backed package tracking.
+* Simple container lifecycle management.
+
+---
+
+# How it works
+
+Each enabled distribution runs inside a persistent rootless Podman container.
+
+For example:
+
+```
+basalt-ubuntu
+basalt-archlinux
+basalt-fedora
+```
+
+Each container remains alive in the background and shares your `$HOME`.
+
+When installing a package, Basalt:
+
+1. Resolves the appropriate distribution.
+2. Installs the package using that distribution's native package manager.
+3. Records installation metadata in SQLite.
+4. Generates host integrations:
+
+   * Shell wrappers for CLI tools
+   * `.desktop` launchers for GUI applications
+
+Removing a package cleans up these integrations automatically.
+
+Your host system remains untouched.
+
+---
+
+# Requirements
+
+* Rootless Podman
+* Rust toolchain (`cargo`)
+
+---
+
+# Installation
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/yourname/basalt
 cd basalt
+```
+
+Build and install:
+
+```bash
 ./install
 ```
 
-The `install` script builds a release binary and places it at `~/.local/bin/basalt`.
+This installs the binary to:
 
-Run `basalt init` once to configure which distros to enable and set up your containers.
+```text
+~/.local/bin/basalt
+```
 
-> **Shell PATH**: After init, make sure `~/.local/share/basalt/bin` is in your `$PATH` so merged tools are accessible. Basalt will add this automatically to `~/.bashrc` / `~/.zshrc` during init.
+Initialize Basalt:
+
+```bash
+basalt init
+```
+
+During initialization Basalt will:
+
+* create the required containers
+* generate configuration files
+* configure shell integration
+* add Basalt's binary directory to your PATH
 
 ---
 
-## Usage
+# Quick Start
 
+Initialize Basalt:
+
+```bash
+basalt init
 ```
-basalt init                       Interactive first-time setup
-basalt install <pkg>              Install a package (prompts for distro if ambiguous)
-basalt install <pkg> -d ubuntu    Install into a specific distro container
-basalt remove <pkg>               Remove a package
-basalt search <pkg>               Search across all enabled distro containers
-basalt update                     Update all enabled containers
-basalt run <cmd> [args]           Run a command in its resolved container
-basalt run -d <distro> <cmd>      Run a command in a specific container
-basalt merge <name>               Expose a CLI tool or GUI app onto the host
-basalt unmerge <name>             Remove a host-merged tool
-basalt list-merged                List all tools/apps currently merged onto host
-basalt shell <distro>             Open an interactive shell inside a container
-basalt which <binary>             Find which container provides a binary
-basalt status                     Show system state (containers, packages, merges)
-basalt doctor                     Diagnose common setup issues
-basalt config                     Show current configuration
-basalt start/stop/restart <distro> Manage container lifecycle
+
+Install a package:
+
+```bash
+basalt install ranger
+```
+
+Install from a specific distribution:
+
+```bash
+basalt install yay -d archlinux
+```
+
+Run a command:
+
+```bash
+basalt run ranger
+```
+
+Open a shell:
+
+```bash
+basalt shell ubuntu
+```
+
+Update every enabled distribution:
+
+```bash
+basalt update
 ```
 
 ---
 
-## Project structure
+# Commands
+
+| Command                            | Description                            |
+| ---------------------------------- | -------------------------------------- |
+| `basalt init`                      | Interactive first-time setup           |
+| `basalt install <pkg>`             | Install a package                      |
+| `basalt install <pkg> -d <distro>` | Install into a specific distribution   |
+| `basalt remove <pkg>`              | Remove a package                       |
+| `basalt search <pkg>`              | Search enabled distributions           |
+| `basalt update`                    | Update every distribution              |
+| `basalt run <cmd>`                 | Execute a command inside its container |
+| `basalt run -d <distro> <cmd>`     | Execute inside a chosen distribution   |
+| `basalt shell <distro>`            | Interactive shell                      |
+| `basalt merge <tool>`              | Merge an application onto the host     |
+| `basalt unmerge <tool>`            | Remove host integration                |
+| `basalt list-merged`               | List merged applications               |
+| `basalt which <binary>`            | Find which container owns a binary     |
+| `basalt status`                    | Show containers, packages, and merges  |
+| `basalt doctor`                    | Diagnose common issues                 |
+| `basalt config`                    | Show current configuration             |
+| `basalt start <distro>`            | Start a container                      |
+| `basalt stop <distro>`             | Stop a container                       |
+| `basalt restart <distro>`          | Restart a container                    |
+
+---
+
+# Project Structure
 
 ```
 basalt/
-├── basalt-cli/       # CLI entry point — argument parsing & command dispatch
-├── basalt-core/      # Business logic — install, merge, init, status, etc.
-├── basalt-registry/  # Distro metadata — package manager commands per distro
-├── basalt-runtime/   # Container abstraction — Podman integration
-├── basalt-shell/     # Host integration — CLI wrappers & .desktop file generation
-├── basalt-state/     # Persistence — SQLite state database
-└── install           # Build & install script
+├── basalt-cli/
+├── basalt-core/
+├── basalt-registry/
+├── basalt-runtime/
+├── basalt-shell/
+├── basalt-state/
+└── install
 ```
 
-### Crate responsibilities
-
-| Crate | Role |
-|---|---|
-| `basalt-cli` | Clap-based CLI, routes subcommands to `basalt-core` |
-| `basalt-core` | Orchestration layer; owns config, engine state, all user-facing flows |
-| `basalt-registry` | Pure data: maps distro names to images and package manager commands |
-| `basalt-runtime` | `ContainerRuntime` trait + `PodmanRuntime` implementation |
-| `basalt-shell` | Creates/removes wrapper scripts and `.desktop` entries on the host |
-| `basalt-state` | Async SQLite via `sqlx`; tracks installed packages and merged items |
+| Crate             | Responsibility                   |
+| ----------------- | -------------------------------- |
+| `basalt-cli`      | CLI parsing and command dispatch |
+| `basalt-core`     | High-level orchestration         |
+| `basalt-runtime`  | Container runtime abstraction    |
+| `basalt-registry` | Distribution metadata            |
+| `basalt-shell`    | Host integration layer           |
+| `basalt-state`    | SQLite persistence               |
 
 ---
 
-## Configuration
+# Configuration
 
-Config is stored at `~/.config/basalt/config.toml`:
+Configuration lives in:
+
+```text
+~/.config/basalt/config.toml
+```
+
+Example:
 
 ```toml
 [global]
-mode = "hybrid"           # auto | manual | hybrid
+mode = "hybrid"
 default_distro = "ubuntu"
 
 [distros]
-enabled = ["ubuntu", "archlinux"]
+enabled = [
+    "ubuntu",
+    "archlinux"
+]
 ```
 
-**Modes:**
-- `auto` — always use the default distro, no prompts
-- `manual` — always prompt before installing or running
-- `hybrid` — auto when unambiguous, prompt on conflicts *(recommended)*
+## Installation Modes
+
+### auto
+
+Always install using the default distribution.
+
+### manual
+
+Prompt before every installation or command.
+
+### hybrid
+
+Automatically resolve when possible and ask only when multiple distributions match.
+
+Recommended for most users.
 
 ---
 
-## Contributing
+# Development
 
-The project is structured as a Cargo workspace. To build in dev mode:
+Build:
 
 ```bash
 cargo build
 ```
 
-To run locally without installing:
+Run without installing:
 
 ```bash
 cargo run -p basalt -- install htop
 ```
 
-Each crate is independently testable. Logic belongs in `basalt-core` or the relevant sub-crate; `basalt-cli` should stay thin (parse → dispatch → done).
+Each crate is independently testable. Keep command-line parsing inside `basalt-cli`; business logic belongs in `basalt-core` or the appropriate library crate.
+
+---
+
+# Roadmap
+
+* Flatpak integration
+* OCI image caching
+* Custom repositories
+* Package pinning
+* Automatic updates
+* Plugin system
+* Export/import configurations
+* Remote container support
+
+---
+
+# Contributing
+
+Issues and pull requests are welcome.
+
+Please keep the CLI thin, place business logic in the library crates, and write tests for new functionality whenever practical.
+
+---
+
+# License
+
+MIT
